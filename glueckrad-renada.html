@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renada Burg Glücksrad</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+text-align:center;
+background:radial-gradient(circle,#0b0b2b,#000);
+color:white;
+}
+
+.page{
+display:none;
+padding:20px;
+}
+
+.active{
+display:block;
+}
+
+#wheel{
+margin-top:20px;
+border-radius:50%;
+box-shadow:0 0 30px gold;
+}
+
+#pointer{
+width:0;
+height:0;
+border-left:22px solid transparent;
+border-right:22px solid transparent;
+border-bottom:40px solid gold;
+margin:auto;
+}
+
+button{
+margin-top:25px;
+padding:15px 28px;
+font-size:18px;
+background:linear-gradient(#ffd700,#ff8c00);
+border:none;
+border-radius:10px;
+color:white;
+cursor:pointer;
+}
+
+input{
+padding:12px;
+margin:8px;
+width:240px;
+border-radius:8px;
+border:none;
+font-size:16px;
+}
+
+.big{
+font-size:48px;
+color:gold;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Seite 1 -->
+
+<div id="page1" class="page active">
+
+<h2>🎡 Dreh am Glücksrad</h2>
+
+<div id="pointer"></div>
+
+<canvas id="wheel" width="360" height="360"></canvas>
+
+<br>
+
+<button onclick="spin()">Rad drehen</button>
+
+</div>
+
+<!-- Seite 2 -->
+
+<div id="page2" class="page">
+
+<h2>🎉 Glückwunsch!</h2>
+
+<div class="big" id="winAmount"></div>
+
+<button onclick="nextPage()">Weiter</button>
+
+</div>
+
+<!-- Seite 3 -->
+
+<div id="page3" class="page">
+
+<h2>Gewinn einlösen</h2>
+
+<input id="name" placeholder="Name"><br>
+<input id="phone" placeholder="Telefonnummer"><br>
+
+<button onclick="sendWhatsapp()">Ergebnis senden</button>
+
+</div>
+
+<script>
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+
+const segments=["20€","25€","30€","20€","25€","30€"];
+
+const colors=[
+"#ff3b3b",
+"#ffd93d",
+"#3399ff",
+"#ff3b3b",
+"#ffd93d",
+"#3399ff"
+];
+
+let currentAngle=0;
+
+function drawWheel(){
+
+ctx.clearRect(0,0,360,360);
+
+let arc=2*Math.PI/segments.length;
+
+for(let i=0;i<segments.length;i++){
+
+let start=currentAngle+i*arc;
+
+ctx.beginPath();
+ctx.fillStyle=colors[i];
+ctx.moveTo(180,180);
+ctx.arc(180,180,170,start,start+arc);
+ctx.fill();
+
+ctx.save();
+
+ctx.translate(180,180);
+ctx.rotate(start+arc/2);
+
+ctx.fillStyle="white";
+ctx.font="bold 26px Arial";
+ctx.textAlign="right";
+
+ctx.fillText(segments[i],150,10);
+
+ctx.restore();
+
+}
+
+ctx.beginPath();
+ctx.arc(180,180,40,0,Math.PI*2);
+ctx.fillStyle="gold";
+ctx.fill();
+
+}
+
+drawWheel();
+
+let spinning=false;
+
+function spin(){
+
+if(spinning) return;
+
+spinning=true;
+
+let winIndex=Math.floor(Math.random()*segments.length);
+
+let arc=360/segments.length;
+
+let target=(360*5)+(360-winIndex*arc-arc/2);
+
+let startAngle=currentAngle*180/Math.PI;
+
+let duration=4000;
+
+let startTime=null;
+
+function animate(t){
+
+if(!startTime) startTime=t;
+
+let progress=t-startTime;
+
+let percent=Math.min(progress/duration,1);
+
+let angle=startAngle+(target-startAngle)*percent;
+
+currentAngle=angle*Math.PI/180;
+
+drawWheel();
+
+if(percent<1){
+
+requestAnimationFrame(animate);
+
+}else{
+
+spinning=false;
+
+showWin(segments[winIndex]);
+
+}
+
+}
+
+requestAnimationFrame(animate);
+
+}
+
+function showWin(amount){
+
+document.getElementById("page1").classList.remove("active");
+document.getElementById("page2").classList.add("active");
+
+document.getElementById("winAmount").innerText=amount;
+
+confetti();
+
+}
+
+function nextPage(){
+
+document.getElementById("page2").classList.remove("active");
+document.getElementById("page3").classList.add("active");
+
+}
+
+function sendWhatsapp(){
+
+let name=document.getElementById("name").value;
+let phone=document.getElementById("phone").value;
+
+let text=
+"Renada Burg Gewinn%0A"+
+"Gewinn: "+document.getElementById("winAmount").innerText+"%0A"+
+"Name: "+name+"%0A"+
+"Telefon: "+phone;
+
+window.open("https://wa.me/4915757942913?text="+text);
+
+}
+
+function confetti(){
+
+for(let i=0;i<60;i++){
+
+let c=document.createElement("div");
+
+c.style.position="fixed";
+c.style.width="8px";
+c.style.height="8px";
+c.style.background="hsl("+Math.random()*360+"deg,100%,50%)";
+
+c.style.left=Math.random()*100+"%";
+c.style.top="-10px";
+
+c.style.animation="fall 2s linear";
+
+document.body.appendChild(c);
+
+setTimeout(()=>c.remove(),2000);
+
+}
+
+}
+
+</script>
+
+<style>
+
+@keyframes fall{
+to{
+transform:translateY(100vh) rotate(360deg);
+}
+}
+
+</style>
+
+</body>
+</html>
